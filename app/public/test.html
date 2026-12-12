@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PJH chain 시험 페이지</title>
+<style>
+  body { font: 14px/1.5 system-ui, sans-serif; margin: 16px; max-width: 1100px; }
+  h1 { font-size: 20px; } h2 { font-size: 16px; margin: 28px 0 6px; border-top: 1px solid #ccc; padding-top: 14px; }
+  input[type=text], textarea { font: 13px/1.4 ui-monospace, Menlo, monospace; width: 100%; box-sizing: border-box; }
+  pre { font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #bbb; padding: 8px; max-height: 420px; overflow: auto; background: #fafafa; margin: 6px 0; }
+  button { font: inherit; margin: 4px 4px 4px 0; }
+  p { margin: 4px 0; } small { color: #555; }
+</style>
+</head>
+<body>
+<h1>PJH chain 시험 페이지</h1>
+<p>꾸미지 않은 확인용 페이지다. API마다 단추가 있고 돌아온 것이 그대로 보인다. API의 설명은 <code>app/API.md</code>에 있다.</p>
+<p id="where"></p>
+
+<h2>1. 지금 상태와 설정 <small>GET /api/state, GET·PUT /api/settings</small></h2>
+<button data-do="state">상태 보기</button> <button data-do="auth">로그인 상태 새로 확인</button> <button data-do="settings">설정 보기</button>
+<p>설정 바꾸기: 모드 <select id="set-mode"><option value="confirm">confirm (확인)</option><option value="auto">auto (자동)</option></select>
+ 한 번에 처리하는 문서 수 <input id="set-max" type="number" min="1" max="10" value="3" style="width: 4em">
+ <label><input id="set-intake" type="checkbox"> 수집이 끝나면 정리를 돌린다(autoOnIntake)</label> <button data-do="setsettings">저장</button></p>
+<p>2차 설정: 정리를 돌릴 시각 <input id="set-dreamat" type="text" placeholder="07:30 (비우면 끔)" style="width: 9em">
+ 남의 자료 <select id="set-knowledge"><option value="auto">auto (자동 반영)</option><option value="confirm">confirm (확정을 기다림)</option></select>
+ 자리 옮기기 <select id="set-place"><option value="rule">rule (규칙표로 분명한 것만)</option><option value="confirm">confirm (옮기지 않음)</option></select>
+ <label><input id="set-nudges" type="checkbox"> 먼저 챙기기</label> <button data-do="setsettings2">2차 설정 저장</button></p>
+<pre id="out-state"></pre>
+
+<h2>2. 대화 에이전트 (질의·검색과 승격을 한 에이전트가 한다) <small>POST /api/chats, GET /api/chats, GET /api/chats/:id, POST /api/chats/:id/messages, GET /api/models</small></h2>
+<button data-do="chatnew">새 대화 만들기</button> <button data-do="chatlist">대화 목록</button> <button data-do="chatget">대화 내용 읽기</button>
+<p>대화 id <input id="chat-id" type="text" placeholder="새 대화 만들기를 누르면 채워진다"></p>
+<textarea id="chat-text" rows="2">LLM 위키는 어떤 층으로 이루어지나</textarea>
+<p>모드 <select id="chat-mode"><option value="confirm">confirm (확인)</option><option value="auto">auto (자동)</option></select>
+ 모델 <select id="chat-model"><option value="">기본값</option></select> 추론 강도 <select id="chat-effort"><option value="">기본값</option></select> 웹 검색 <select id="chat-web"><option value="">설정의 기본값</option><option value="true">켬</option><option value="false">끔</option></select> <button data-do="modellist">모델 목록</button>
+ <button data-do="chatsend">보내기</button> <button data-do="chatapprove">기다리는 계획 승인하기</button> <button data-do="cancel">멈춤</button></p>
+<p>승인을 기다리는 계획: <code id="chat-pending">없음</code></p>
+<p>흘러나오는 답</p>
+<pre id="out-chat-answer"></pre>
+<p>흘러온 줄(글자 조각은 뺐다)</p>
+<pre id="out-chat"></pre>
+
+<h2>3. 수집 (받는 코드) <small>POST /api/intake</small></h2>
+<p>줄이 http:// 나 https:// 로 시작하면 주소다. 주소도 파일도 없으면 쓴 글이 메모로 들어간다.</p>
+<textarea id="in-text" rows="3" placeholder="https://… 또는 메모"></textarea>
+<p><input id="in-files" type="file" multiple> <button data-do="intake">수집</button> <button data-do="intakelog">수집 기록</button></p>
+<pre id="out-intake"></pre>
+
+<h2>4. 검토·승격 큐 <small>GET /api/inbox</small></h2>
+<button data-do="inbox">인박스 목록</button>
+<p>큐에서 "승격"을 누르는 것은 대화에 "이 문서를 승격해 줘: 경로"를 보내는 것이다. 경로를 적고 누르면 위 2번의 입력 칸에 채운다.</p>
+<input id="pick-path" type="text" placeholder="PJHmd/00. 인박스/글.md">
+<button data-do="queuepromote">승격 말 채우기</button> <button data-do="pickadd">다른 폴더의 글을 큐에 더하기</button> <button data-do="pickdel">큐에서 빼기</button>
+<pre id="out-inbox"></pre>
+
+<h2>5. 탐색: 저장소 나무와 문서 읽기 <small>GET /api/tree, /api/file, /api/meta, /raw</small></h2>
+<input id="view-path" type="text" value="PJHbrain/10_knowledge/wiki/second-brain">
+<button data-do="tree">나무</button> <button data-do="file">문서 읽기</button> <button data-do="meta">겉모습</button> <button data-do="raw">원본을 새 탭에서 열기</button>
+<pre id="out-view"></pre>
+
+<h2>6. 근거 사슬 (코드로만 푼다) <small>GET /api/chain, /api/chain/uses, /api/lineage</small></h2>
+<input id="chain-path" type="text" value="PJHbrain/10_knowledge/wiki/second-brain/wiki-scale-trap.md">
+<button data-do="chain">앞으로 (출처를 따라간다)</button> <button data-do="uses">거꾸로 (이것을 출처로 쓰는 것)</button> <button data-do="lineage">무엇이 무엇에서 만들어졌나</button>
+<pre id="out-chain"></pre>
+
+<h2>7. 에이전트가 돈 기록과 되돌리기 <small>GET /api/runs, /api/runs/:id, POST /api/runs/:id/revert</small></h2>
+<button data-do="runs">목록</button>
+<input id="run-id" type="text" placeholder="20261202-135000-chatWrite-ab12">
+<button data-do="run">자세히</button> <button data-do="revert">이 실행을 되돌리기</button>
+<pre id="out-runs"></pre>
+
+<h2>8. 앞서 만든 길 (계획과 쓰기를 두 번에 나눈 것. 그대로 돈다) <small>POST /api/triage, /api/promote, /api/place, /api/ask</small></h2>
+<p>후보 추리기: 비워 두면 인박스의 글과 더한 글을 모두 추린다.</p>
+<textarea id="tri-paths" rows="2" placeholder="PJHmd/00. 인박스/글.md"></textarea>
+<button data-do="triage">후보 추리기</button> <button data-do="fill">추린 계획에서 채우기</button>
+<textarea id="pro-body" rows="8" placeholder='{"items":[{"path":"PJHmd/00. 인박스/글.md","plan":{…}}]}'></textarea>
+<button data-do="promote">올리기</button>
+<p>자리만 옮기기: <input id="place-path" type="text" placeholder="PJHmd/00. 인박스/글.md"> <input id="place-dest" type="text" placeholder="01. 개발/04. 공부/04. 모은 글"> <button data-do="place">자리로 옮기기</button></p>
+<p>한 번 묻기: <input id="ask-q" type="text" value="LLM 위키는 어떤 층으로 이루어지나"> <button data-do="ask">묻기</button></p>
+<pre id="out-old"></pre>
+
+<h2>9. 정리(Dreaming) <small>2차 · POST /api/dream, GET /api/dream</small></h2>
+<p>PJH md 인박스의 새 문서마다 후보를 만들고, 정책에 따라 스스로 반영하거나 확정을 기다린다. 수집 직후(설정), 정해진 시각(설정), 손으로(여기) 시작한다.</p>
+<button data-do="dreamrun">정리 돌리기(뒤에서)</button> <button data-do="dreamwait">정리 돌리고 끝날 때까지 기다리기</button> <button data-do="dreamstatus">정리의 상태와 기록</button>
+<pre id="out-dream"></pre>
+
+<h2>10. 승인 큐 <small>2차 · GET /api/candidates, GET /api/candidates/:id, POST …/confirm, POST …/discard</small></h2>
+<p>상태 <select id="cand-status"><option value="">전체</option><option value="candidate">candidate (후보)</option><option value="applied">applied (반영)</option><option value="discarded">discarded (폐기)</option></select>
+ <button data-do="candlist">후보 목록</button></p>
+<p>후보 id <input id="cand-id" type="text" placeholder="c-1a2b3c4d (목록을 부르면 첫 후보로 채운다)" style="width: 22em"> <button data-do="candget">후보 하나 읽기</button> <button data-do="candconfirm">확정</button> <button data-do="canddiscard">폐기</button></p>
+<p>고쳐서 확정: 고칠 칸만 JSON으로 적는다. 예: <code>{"topic":"second-brain"}</code>, <code>{"keys":["남길 핵심"]}</code>, <code>{"md_dest":"03. 개인"}</code></p>
+<textarea id="cand-plan" rows="3" placeholder='{"topic":"second-brain","keys":["…"]}'></textarea>
+<button data-do="candconfirmedit">고쳐서 확정</button>
+<pre id="out-cand"></pre>
+
+<h2>11. 활동 피드와 먼저 챙기기 <small>2차 · GET /api/activity, GET /api/nudges</small></h2>
+<p>since(밀리초. 비우면 처음부터) <input id="act-since" type="text" style="width: 12em"> <button data-do="activity">활동 피드</button> <button data-do="activitynew">방금 본 뒤의 것만</button> <button data-do="nudges">먼저 챙기기</button></p>
+<pre id="out-act"></pre>
+
+<h2>12. 브리핑과 외부 AI에게 내준 기록 <small>2차 · GET /api/briefing, POST /api/briefing/rebuild, GET /api/mcp/log</small></h2>
+<button data-do="briefing">브리핑 보기</button> <button data-do="briefingrebuild">브리핑 다시 만들기</button> <button data-do="mcplog">외부 AI에게 내준 기록</button>
+<p>외부 AI용 MCP 서버(<code>app/mcp-server.mjs</code>)는 이 서버와 따로 돈다. 등록하는 법은 <code>app/README.md</code>에 있다.</p>
+<pre id="out-brief"></pre>
+
+<h2>13. 지식 카드 (이미지 생성. 돈이 든다) <small>3차 · GET /api/cards, GET /api/cards/models, POST /api/cards</small></h2>
+<button data-do="cards">만들 수 있는 상태와 만든 카드</button> <button data-do="cardmodels">쓸 수 있는 이미지 모델(키 확인. 돈이 들지 않는다)</button>
+<p>브레인의 글 <input id="card-path" type="text" value="PJHbrain/10_knowledge/wiki/second-brain/wiki-scale-trap.md">
+ <button data-do="cardpath">이 글로 카드 만들기</button></p>
+<p>대화의 답으로: 위 2번의 대화 id를 쓴다. <button data-do="cardchat">그 대화의 마지막 답으로 카드 만들기</button></p>
+<pre id="out-cards"></pre>
+<div id="card-image"></div>
+
+<h2>14. GPT 계열 모델 (Codex 실행기) <small>3차 · GET /api/models</small></h2>
+<p>에이전트는 codex 명령으로 돈다(기본). 위 2번의 모델 칸에서 루나, 테라, 솔을 고르고 추론 강도도 말마다 고를 수 있다. 질의·검색과 승격을 다 한다. 승인 큐의 확정(10번)에는 아래 칸에 모델을 적어 보낼 수 있다.</p>
+<button data-do="modellist2">모델과 실행기의 상태</button>
+<p>확정에 쓸 모델 <input id="cand-model" type="text" placeholder="비우면 기본값(테라). 예: gpt-6.2-sol" style="width: 22em"></p>
+<pre id="out-models"></pre>
+
+<script src="/test.js"></script>
+</body>
+</html>

@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PJH chain</title>
+<!-- 탭 아이콘: 체인의 고양이(character/chain-agent.js의 납작한 모양을 그려 만든 그림) -->
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-64.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&amp;family=Geist+Mono:wght@400..600&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/tokens-e.css">
+<link rel="stylesheet" href="/ui-e.css">
+<link rel="stylesheet" href="/app.css">
+<link rel="stylesheet" href="/assistant.css">
+<link rel="stylesheet" href="/side-menu.css">
+<link rel="stylesheet" href="/settings.css">
+<link rel="stylesheet" href="/graph.css">
+</head>
+<body>
+<!-- PJH chain 프런트엔드. 디자인은 design/project의 홈 E(캔버스 24번째 판)를 옮긴 것이다.
+     화면을 그리는 코드는 app.js, 글자 그림은 art.js, 마크다운은 md.js. API는 app/API.md
+     에이전트 캐릭터는 character/chain-agent.js(design/character의 사본)이고 app.js가 붙인다 -->
+<div class="app" id="app">
+
+<!-- 옆 칸. 모양은 사용자가 준 Codex 앱의 옆 칸을 따랐다: 왼쪽에 아이콘 줄, 오른쪽에 목록.
+     목록은 머리 줄의 단추로 접을 수 있고, 접으면 아이콘 줄만 남는다. 색은 이 화면의 토큰 그대로다 -->
+<aside class="side" id="side">
+<nav class="rail" aria-label="주 메뉴">
+<a class="rail-i" href="#/" data-nav="home" title="새 대화" aria-label="새 대화">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 10.5 12 4l7.5 6.5V18.500a1.500 1.500 0 0 1-1.500 1.500H14.500v-5.500h-5V20H6a1.500 1.500 0 0 1-1.500-1.500z"></path></svg>
+<span class="rail-dot" id="rail-dot" hidden></span>
+</a>
+<a class="rail-i" href="#/intake" data-nav="intake" title="저장" aria-label="저장">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10"></path><path d="m7.5 10 4.5 4.5 4.5-4.5"></path><path d="M4.5 15.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.5"></path></svg>
+</a>
+<!-- 브레인(승격): 저장한 문서 가운데 브레인에 올릴 것을 승인하는 화면(#/review). 12-01 22:42에 껐다가(사용자: "검토 승격화면은 빼버리고 전부 자동으로")
+     12-02 00:12에 되살렸다(사용자: "승격(브레인) 메뉴 다시 만들어"). 아이콘은 뇌 모양, 이름은 브레인(사용자 12-01 23:3x: "이거 아이콘을 뇌 모양으로 바꾸고 이름을 브레인". 그림은 ui-fork).
+     끄려면 app.js의 REVIEW_PAGE를 false로 바꾼다. 전의 체크 목록 모양: <path d="m4.5 7 1.8 1.8 3.2-3.3"></path><path d="M12.5 7h7"></path><path d="m4.5 15.5 1.8 1.8 3.2-3.3"></path><path d="M12.5 15.5h7"></path> -->
+<a class="rail-i" href="#/review" data-nav="review" title="브레인" aria-label="브레인">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5a2.6 2.6 0 0 0-5 .9 3.1 3.1 0 0 0-2.1 4.6 3.2 3.2 0 0 0 .9 5.2 3.2 3.2 0 0 0 6.2 1.3z"></path><path d="M12 5.5a2.6 2.6 0 0 1 5 .9 3.1 3.1 0 0 1 2.1 4.6 3.2 3.2 0 0 1-.9 5.2 3.2 3.2 0 0 1-6.2 1.3z"></path><path d="M4.9 11c1.3-.3 2.4 0 3.2.9"></path><path d="M19.1 11c-1.3-.3-2.4 0-3.2.9"></path></svg>
+<span class="rail-dot" id="rail-review" hidden></span>
+</a>
+<!-- 탐색의 아이콘은 폴더다(사용자 12-01: "이건 폴더 아이콘으로 변경"). 탐색 화면의 트리에 쓰는 폴더와 같은 모양이다.
+     전의 눈 모양: <path d="M2.5 12s3.5-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.5 6.5-9.5 6.5S2.5 12 2.5 12z"></path><circle cx="12" cy="12" r="2.8"></circle> -->
+<a class="rail-i" href="#/explore" data-nav="explore" title="탐색" aria-label="탐색">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 7A1.5 1.5 0 0 1 5 5.5h4l2 2.500h8a1.500 1.500 0 0 1 1.500 1.500V17a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 17z"></path></svg>
+</a>
+<!-- 그래프 뷰(graph.js, #/graph): 세 저장소의 문서를 점으로, 링크와 근거 사슬을 선으로 그린다 -->
+<a class="rail-i" href="#/graph" data-nav="graph" title="그래프" aria-label="그래프">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.500" cy="7" r="2.300"></circle><circle cx="17.500" cy="9.500" r="2.300"></circle><circle cx="10" cy="17.500" r="2.300"></circle><path d="M8.740 7.510 15.260 8.990"></path><path d="M7.230 9.180 9.270 15.320"></path><path d="M15.930 11.180 11.570 15.820"></path></svg>
+</a>
+<a class="rail-i" href="#/monitor" data-nav="monitor" title="에이전트 모니터링" aria-label="에이전트 모니터링">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h9"></path><path d="M18 7h1"></path><circle cx="16" cy="7" r="2"></circle><path d="M5 17h1"></path><path d="M10 17h9"></path><circle cx="8" cy="17" r="2"></circle></svg>
+</a>
+<span class="rail-sep" aria-hidden="true"></span>
+<a class="rail-i" href="#/settings" data-nav="settings" title="설정" aria-label="설정">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.300 3.500h3.400l.500 2.300 1.500.850 2.250-.750 1.700 2.950-1.750 1.550v1.700l1.750 1.550-1.700 2.950-2.250-.750-1.500.850-.500 2.300h-3.400l-.500-2.300-1.500-.850-2.250.750-1.700-2.950 1.750-1.550v-1.700L4.350 8.850l1.700-2.950 2.250.750 1.500-.850z"></path><circle cx="12" cy="12" r="2.800"></circle></svg>
+</a>
+<span class="rail-fill" aria-hidden="true"></span>
+<!-- 브리핑의 토큰 게이지를 고리로 보인다(GET /api/briefing의 ratio) -->
+<a class="rail-i rail-ring" href="#/monitor/brief" id="rail-brief" title="브리핑" aria-label="브리핑">
+<svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><circle class="ring-bg" cx="16" cy="16" r="12.500"></circle><circle class="ring-fg" id="ring-fg" cx="16" cy="16" r="12.500" transform="rotate(-90 16 16)" stroke-dasharray="0 100" pathLength="100"></circle><path class="ring-mark" d="M16 11.500 20.500 16 16 20.500 11.500 16z"></path></svg>
+</a>
+<a class="rail-i" href="#/settings" title="PJH" aria-label="PJH 설정"><span class="tile" aria-hidden="true">P</span></a>
+</nav>
+
+<div class="side-in" id="side-panel">
+<div class="side-h">
+<a class="brand" href="#/" aria-label="PJH chain">
+<svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" style="flex: none; fill: none">
+<rect x="1.5" y="7" width="12.5" height="10" rx="5" style="stroke: var(--heat); stroke-width: 2.6"></rect>
+<rect x="10" y="7" width="12.5" height="10" rx="5" style="stroke: var(--side); stroke-width: 4.6"></rect>
+<rect x="10" y="7" width="12.5" height="10" rx="5" style="stroke: var(--heat); stroke-width: 2.6"></rect>
+<path d="M13.193 14.723A5 5 0 0 1 10.462 16.782" style="stroke: var(--side); stroke-width: 4.6"></path>
+<path d="M13.827 13.305A5 5 0 0 1 8.901 16.999" style="stroke: var(--heat); stroke-width: 2.6"></path>
+</svg>
+<span>PJH chain</span>
+</a>
+<button type="button" class="btn-ic" id="side-find-b" aria-label="대화 찾기" title="대화 찾기" aria-expanded="false" style="margin-left: auto">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="m20 20-4.300-4.300"></path></svg>
+</button>
+</div>
+<label class="side-find" id="side-find" hidden>
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"></circle><path d="m20 20-4.300-4.300"></path></svg>
+<input id="side-q" type="search" placeholder="대화 찾기" aria-label="대화 찾기" autocomplete="off">
+</label>
+<!-- 지금 고른 화면의 메뉴(side-menu.js). 새 대화와 세션에서는 비어 있고 아래의 대화 목록이 보인다 -->
+<nav class="side-menu" id="side-menu" aria-label="이 화면의 메뉴" hidden></nav>
+
+<a class="row" href="#/" data-nav="home">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H7a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"></path><path d="m17.500 4.500 2 2L12 14l-2.800.800.800-2.800z"></path></svg>
+<span>새 대화</span>
+</a>
+<!-- 체인: 이 시스템의 에이전트. 작은 캐릭터가 지금 상태를 보이고, 오른쪽 숫자는 내 승인을 기다리는 건수다 -->
+<a class="row row-agent" href="#/monitor" id="row-agent" title="체인의 활동과 설정">
+<span class="row-face" id="row-face" aria-hidden="true"></span>
+<span>체인</span>
+<span class="badge" id="agent-badge" hidden></span>
+</a>
+
+<div id="threads" class="threads"></div>
+
+<!-- 저장소 위치와 연결 표시. 사용자가 빼라고 해서 꺼 두었다(12-01). 다시 보이려면 hidden을 뗀다 -->
+<div class="side-foot" hidden>
+<span class="clip" id="pos-label"></span>
+<span class="side-dot" id="pos-dot" role="img" aria-label="연결 상태"></span>
+</div>
+</div>
+</aside>
+
+<main class="main">
+<div class="bar">
+<button type="button" class="btn-ic" id="side-toggle" aria-label="옆 칸의 목록 접기" title="옆 칸의 목록 접기" aria-pressed="false">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="14" rx="3"></rect><path d="M9.500 5v14"></path></svg>
+</button>
+<span class="bar-t clip" id="bar-t"></span>
+<span id="bar-r" style="margin-left: auto; display: flex; align-items: center; gap: 6px"></span>
+</div>
+
+<section class="home" id="v-home" aria-label="새 대화">
+<div class="col">
+<div class="hello-row" id="hello-row">
+<div class="wave" aria-hidden="true">
+<pre class="ascii" id="wave-cool"></pre>
+<pre class="ascii ascii-heat" id="wave-hot"></pre>
+</div>
+<!-- 에이전트 캐릭터. 불러오지 못하면 비어 있고 자리를 차지하지 않는다.
+     눌러도 아무 일이 없다(사용자 12-01: "홈 화면에서 캐릭터 눌러도 아무 변화 없게 하자"). 전에는 캐릭터 설정(#/monitor/set)으로 가는 링크였다.
+     설정은 옆 칸의 설정 단추와 에이전트 모니터링의 설정 탭으로 간다 -->
+<div class="pet" id="pet-home"></div>
+<!-- 라이브(실시간 음성)의 구체. 글자 세 겹을 겹쳐 찍는다. 라이브를 켰을 때만 보인다 -->
+<div class="orb" id="orb" aria-hidden="true" hidden>
+<pre class="ascii orb-rim" id="orb-rim"></pre>
+<pre class="ascii orb-soft" id="orb-soft"></pre>
+<pre class="ascii ascii-heat" id="orb-hot"></pre>
+</div>
+<h1 class="hello" id="hello">무엇을 저장하거나 질문할까요?</h1>
+</div>
+<!-- 인사말 아래의 사실 한 줄과 단추. 인사말 API(GET /api/greeting)의 sub와 action이다 -->
+<p class="hello-sub" id="hello-sub" hidden></p>
+<!-- 라이브(실시간 음성)의 대화 화면. 사용자가 준 Codex 앱의 음성 대화 화면을 따랐다(12-01: "라이브 모드일때 채팅UI 가 이렇게 되게 해야지").
+     주고받은 말이 대화처럼 쌓이고, 구체(#orb)는 입력 칸 바로 위 가운데로 옮겨 오고, 입력 칸에 소리·마이크·끝내기 단추가 붙는다(app.js의 lvMount).
+     라이브를 켰을 때만 보인다(app.css의 "라이브의 대화 화면") -->
+<div class="lv" id="lv">
+<div class="lv-scroll" id="lv-scroll"><div class="msgs lv-msgs" id="lv-msgs" aria-live="polite"></div></div>
+<div class="lv-orb" id="lv-orb" aria-hidden="true"></div>
+</div>
+<div id="slot-home"></div>
+<!-- 예전의 라이브 화면(입력 칸 자리에 놓이던 받아쓰기 칸). 위의 대화 화면으로 바꾸면서 꺼 두었다. 지우지 않았다 -->
+<div class="composer" id="livebox" role="group" aria-label="라이브 대화" hidden>
+<div class="caps">
+<div class="cap"><span class="bk">[ <span class="ko">나</span> ]</span><p class="cap-dim" id="cap-me"></p></div>
+<div class="cap"><span class="bk bk-heat">[ <span class="ko">체인</span> ]</span><p class="cap-dim" id="cap-ai"></p></div>
+</div>
+<div class="attrow caps-src" id="cap-src" hidden></div>
+<div class="tools">
+<button type="button" class="mic" id="live-mic" aria-pressed="true">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"></rect><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"></path><path d="M12 18v2.5"></path></svg>
+<span id="live-mic-t">마이크 켜짐</span>
+</button>
+<span class="bk">[ GPT Live · <span id="live-clock">0:00</span> ]</span>
+<span style="margin-left: auto; display: flex; align-items: center; gap: 6px">
+<button type="button" class="btn" id="live-to-chat">텍스트로 전환</button>
+<button type="button" class="live-btn" id="live-end">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2" style="fill: currentColor"></rect></svg>
+<span>종료</span>
+</button>
+</span>
+</div>
+</div>
+<div class="under" id="live-under" hidden><span class="bk bk-heat">[ <span class="ko">라이브</span> ]</span><span class="clip" id="live-note" style="min-width: 0"></span></div>
+<div class="under" id="under" hidden></div>
+<div class="cols" id="cols"></div>
+</div>
+</section>
+<p class="fine" id="home-fine"></p>
+
+<div class="chat" id="v-chat" hidden>
+<section class="thread" aria-label="체인 세션">
+<div class="scroll" id="scroll"><div class="msgs" id="msgs"></div></div>
+<div class="dock">
+<div id="dock-top" style="width: 100%; display: flex; flex-direction: column; align-items: center"></div>
+<div id="slot-chat" style="width: 100%; max-width: 720px"></div>
+<!-- 입력 칸 아래의 줄(모드 고르기, 모드의 설명, 저장소 위치). 사용자가 빼라고 해서 꺼 두었다(12-01: "자동모드는 채팅창 안에 넣고 아래 푸터 글 빼").
+     모드 고르기는 입력 칸 안으로 옮겼다(#composer의 data-menu="mode"). 다시 보이려면 hidden을 뗀다 -->
+<div class="sub" hidden>
+<button type="button" class="pk" data-menu="mode">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.300 7 9 4.100-1.700 7-4.700 7-9V6z"></path><path d="m9 12 2.200 2.200L15.200 10"></path></svg>
+<span class="mode-t">확인 모드</span>
+<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>
+</button>
+<span class="sub-t clip" id="mode-hint"></span>
+<span class="t" id="env" style="margin-left: auto"></span>
+</div>
+</div>
+</section>
+<aside class="panel is-wide" id="pane" aria-label="작업 칸"></aside>
+</div>
+
+<div class="chat" id="v-page" hidden></div>
+</main>
+</div>
+
+<!-- 입력 칸은 하나다. 새 대화에서는 가운데에, 세션에서는 아래에 놓인다 -->
+<div class="composer" id="composer">
+<span class="agent only-chat" id="agent">
+<a class="agent-face" id="agent-face" href="#/monitor/set" title="캐릭터 설정" aria-label="캐릭터 설정"></a>
+<svg class="dml is-rest" id="agent-dots" viewBox="0 0 15 15" aria-hidden="true"><circle cx="2.5" cy="2.5" r="1.4"></circle><circle cx="7.5" cy="2.5" r="1.4"></circle><circle cx="12.5" cy="2.5" r="1.4"></circle><circle cx="2.5" cy="7.5" r="1.4"></circle><circle cx="7.5" cy="7.5" r="1.4"></circle><circle cx="12.5" cy="7.5" r="1.4"></circle><circle cx="2.5" cy="12.5" r="1.4"></circle><circle cx="7.5" cy="12.5" r="1.4"></circle><circle cx="12.5" cy="12.5" r="1.4"></circle></svg>
+<span class="agent-n">체인</span>
+<span id="agent-t">대기 중</span>
+</span>
+<div class="drop" id="drop" aria-hidden="true" hidden><svg class="ic" viewBox="0 0 24 24"><path d="M12 4v10"></path><path d="m7.500 10 4.500 4.500 4.500-4.500"></path><path d="M4.500 15.500V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-2.500"></path></svg><span>여기에 놓아 저장</span></div>
+<div class="attrow" id="atts" hidden></div>
+<label class="sr-only" for="ask">저장할 것 또는 질문</label>
+<textarea id="ask" rows="2" placeholder="URL을 붙여 넣거나 브레인에 질문하세요"></textarea>
+<div class="tools">
+<input id="file" class="sr-only" type="file" multiple>
+<label class="tool-ic" for="file" title="파일 첨부">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="width: 19px; height: 19px"><path d="M12 5v14"></path><path d="M5 12h14"></path></svg>
+<span class="sr-only">파일 첨부</span>
+</label>
+<!-- 처리 방식. 낱말은 사용자가 정했다(12-01: "자동 저장 질문 이렇게 단어를 바꿔"). 홈에서는 작은 단추 셋, 세션에서는 고르는 목록이다 -->
+<div class="seg only-home" role="group" aria-label="처리 방식">
+<button type="button" data-route="auto" title="URL과 파일은 저장, 문장은 질문으로 처리합니다">자동</button>
+<button type="button" data-route="add" title="적은 글을 메모로 저장합니다">저장</button>
+<button type="button" data-route="ask" title="브레인에 질문합니다">질문</button>
+</div>
+<button type="button" class="pk only-chat" data-menu="route" title="URL과 파일은 저장, 문장은 질문으로 처리합니다"><span id="route-t">자동</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg></button>
+<!-- 처리 방식의 설명 문장. 사용자가 빼라고 해서 꺼 두었다(12-01: "설명 문장은 빼"). 다시 보이려면 hidden을 뗀다. 같은 설명은 단추의 풍선 도움말에 있다 -->
+<span class="hint only-home" id="hint" hidden></span>
+<span class="tools-r" style="margin-left: auto; display: flex; align-items: center; gap: 4px">
+<!-- 확인 모드와 자동 모드 고르기. 홈에서도 세션에서도 입력 칸 안에 둔다(사용자 12-01: "자동모드는 채팅창 안에 넣고 아래 푸터 글 빼") -->
+<button type="button" class="pk" data-menu="mode" title="브레인에 쓰기 전에 승인을 받을지">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.300 7 9 4.100-1.700 7-4.700 7-9V6z"></path><path d="m9 12 2.200 2.200L15.200 10"></path></svg>
+<span class="mode-t">확인 모드</span>
+<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg>
+</button>
+<button type="button" class="pk" data-menu="model" title="체인이 쓸 모델"><span id="model-t">모델 자동</span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9.5 6 6 6-6"></path></svg></button>
+<!-- 홈에서는 둥근 단추 하나다: 입력 칸이 비어 있으면 라이브(음성 대화), 적은 것이 있으면 보내기 -->
+<button type="button" class="live-btn only-home" id="live-start" title="라이브: 말로 묻고 답을 목소리로 듣습니다" aria-label="라이브(음성 대화) 시작" hidden>
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2"><path d="M5 10v4"></path><path d="M9.5 6.5v11"></path><path d="M14.5 9v6"></path><path d="M19 7.5v9"></path></svg>
+<span>라이브</span>
+</button>
+<button type="button" class="send is-off" id="send" aria-label="전송">
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="stroke-width: 2"><path d="M12 19V5.5"></path><path d="m6 11 6-6 6 6"></path></svg>
+</button>
+<button type="button" class="send is-stop" id="stop" aria-label="중지" hidden>
+<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="7.500" y="7.500" width="9" height="9" rx="2" style="fill: currentColor; stroke: none"></rect></svg>
+</button>
+</span>
+</div>
+</div>
+
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="/md.js"></script>
+<script src="/art.js"></script>
+<script src="/character/chain-agent.js"></script>
+<script src="/live-client.js"></script>
+<script src="/app.js"></script>
+<script src="/pages.js"></script>
+<script src="/settings.js"></script>
+<script src="/graph.js"></script>
+<script src="/side-menu.js"></script>
+<!-- 옆 칸의 체인 줄을 누르면 여는 개인 비서 창(사용자 12-02: "gpt 닷츠처럼 개인 비서 창"). app.js의 window.PJH만 쓴다 -->
+<script src="/assistant.js"></script>
+</body>
+</html>

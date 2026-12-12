@@ -1,0 +1,111 @@
+/* 그래프 뷰(graph.js, #/graph). 본보기는 옵시디언의 그래프 뷰다: 문서가 점, 링크가 선, 가운데에 큰 덩어리와 둘레에 흩어진 점.
+   색과 글자 크기는 시안의 토큰(tokens-e.css)만 쓴다. 캔버스에 그리는 색도 같은 토큰을 읽어 쓴다(graph.js의 palette).
+   주황은 브레인(위키 쪽, 원본, 내 기록)과 근거 사슬, 회색은 PJH md의 작업 문서, 검은 마름모는 PJH file의 파일이다.
+   부품(검색 칸, 단추, 오른쪽 칸, 대괄호 표시)은 ui-e.css와 app.css의 것을 그대로 쓴다. */
+
+/* 틀: 캔버스가 머리 줄 아래의 면을 다 쓴다. 높이는 graph.js가 화면에 맞춘다(--gv-h) */
+.gv { position: relative; display: flex; flex: 1 1 0; align-items: stretch; min-width: 0; }
+.gv-stage { position: relative; flex: 1 1 0; min-width: 0; height: var(--gv-h, calc(100dvh - 56px)); min-height: 320px; overflow: hidden; animation: t-page-in var(--t-fast) var(--t-smooth-out) both; }
+.gv-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 420ms var(--ease); }
+.gv-canvas.is-ready { opacity: 1; }
+.gv-canvas canvas { display: block; outline: 0; }
+
+/* 캔버스 위에 떠 있는 것: 검색 칸(왼쪽 위), 범례와 필터(왼쪽 아래), 확대 단추(오른쪽 아래) */
+.gv-top { position: absolute; left: 16px; top: 12px; z-index: 2; display: flex; flex-direction: column; gap: 6px; width: min(320px, calc(100% - 32px)); }
+.gv-find { flex: none; max-width: none; height: 38px; margin: 0; padding: 0 6px 0 12px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px rgba(35, 34, 31, 0.22); }
+.gv-find:focus-within { background: var(--card); box-shadow: 0 0 0 1.5px var(--heat-line), 0 6px 18px -10px rgba(35, 34, 31, 0.22); }
+.gv-find input::-webkit-search-cancel-button { display: none; }
+.gv-find .btn-ic { width: 26px; height: 26px; border-radius: 7px; color: var(--ink-3); }
+.gv-hits { display: flex; flex-direction: column; padding: 6px; border-radius: 14px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 12px 32px -10px rgba(35, 34, 31, 0.28); animation: t-pop-in var(--t-quick) var(--t-smooth-out) both; transform-origin: top left; }
+.gv-hit { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 5px 10px; border-radius: 8px; text-align: left; transition: background-color var(--fast) var(--ease); }
+.gv-hit:hover, .gv-hit.is-on { background: var(--fill); }
+.gv-hit-l { display: flex; flex: 1 1 0; flex-direction: column; min-width: 0; }
+.gv-hit-t { font-size: 13.5px; line-height: 1.4; }
+.gv-hit-s { color: var(--ink-3); font-size: 12px; line-height: 1.4; }
+.gv-hit-none { padding: 10px; color: var(--ink-3); font-size: var(--fs-meta); }
+.gv-more { padding: 6px 10px 4px; color: var(--ink-3); font-size: 12px; }
+
+.gv-zoom { position: absolute; right: 16px; bottom: 16px; z-index: 2; display: flex; flex-direction: column; padding: 3px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px rgba(35, 34, 31, 0.22); }
+.gv-zoom .btn-ic { width: 30px; height: 30px; border-radius: 9px; }
+
+/* 캔버스 위의 범례 상자. 머리 줄을 누르면 접고 편다. 접으면 머리 줄만 남는다 */
+.gv-legend { position: absolute; left: 16px; bottom: 16px; z-index: 2; display: flex; flex-direction: column; max-height: calc(100% - 84px); padding: 3px; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 6px 18px -10px rgba(35, 34, 31, 0.22); }
+.gv-legend.is-open { width: 228px; padding: 3px 4px 8px; }
+.gv-leg-h { display: flex; flex: none; align-items: center; gap: 9px; min-height: 32px; padding: 0 9px 0 10px; border-radius: 9px; color: var(--ink-2); font-size: var(--fs-meta); white-space: nowrap; transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease); }
+.gv-leg-h:hover { background: var(--fill); color: var(--ink); }
+.gv-leg-h .ic { margin-left: auto; color: var(--ink-3); transition: transform var(--fast) var(--ease); }
+.gv-legend.is-open .gv-leg-h .ic { transform: rotate(180deg); }
+.gv-leg-dots { display: inline-flex; align-items: center; gap: 3px; }
+.gv-leg-dots .gv-mk { width: 7px; height: 7px; margin: 0; }
+.gv-leg-dots .gv-mk-file { transform: rotate(45deg) scale(0.8); }
+.gv-leg-b { min-height: 0; overflow-y: auto; }
+.gv-legend .sec { padding: 10px 8px 4px; }
+.gv-legend .gv-row, .gv-legend .gv-key { min-height: 30px; padding: 0 8px; font-size: var(--fs-meta); }
+.gv-legend .gv-note { padding: 8px 8px 2px; }
+
+/* 범례이자 필터인 줄. 옆 칸의 둘째 칸(side-menu.js)과 캔버스 위의 상자에 같은 것이 나온다.
+   옆 칸이 펴져 있으면 캔버스 위의 상자는 감춘다(in-side) */
+.gv-row { gap: 10px; text-align: left; }
+.gv-row[aria-pressed="false"] { color: var(--ink-3); }
+.gv-row[aria-pressed="false"] .gv-mk { background: none; box-shadow: inset 0 0 0 1.5px var(--line-2); }
+.gv-row[aria-pressed="false"] .row-n { color: var(--ink-4); }
+.gv-row .clip, .gv-key .clip { min-width: 0; }
+.gv-row .row-n, .gv-key .row-n { font-variant-numeric: tabular-nums; }
+.gv-mk { width: 10px; height: 10px; flex: none; margin: 0 3.5px; border-radius: 50%; background: var(--ink-3); transition: background-color var(--fast) var(--ease), box-shadow var(--fast) var(--ease); }
+.gv-mk-wiki { background: var(--heat); }
+.gv-mk-raw { background: var(--heat-soft); }
+.gv-mk-mine { background: var(--heat-ink); }
+.gv-mk-brain { background: var(--heat-tint); box-shadow: inset 0 0 0 1.5px var(--heat-line); }
+.gv-mk-md { background: var(--ink-3); }
+.gv-mk-file { border-radius: 2px; background: var(--ink); transform: rotate(45deg) scale(0.84); }
+.gv-mk-system { background: var(--line-2); }
+.gv-mk-orphan { background: var(--ink-4); }
+.gv-key { display: flex; align-items: center; gap: 10px; min-height: 32px; padding: 0 10px; color: var(--ink-2); font-size: var(--fs-ui); }
+.gv-ln { width: 17px; height: 0; flex: none; border-top: 1.5px solid var(--line-2); border-radius: 1px; }
+.gv-ln-chain { border-top: 2px solid var(--heat); }
+.gv-note { margin: 0; padding: 14px 10px 4px; color: var(--ink-3); font-size: 12px; line-height: 1.55; text-wrap: pretty; }
+
+/* 불러오는 중, 비어 있음, 실패 */
+.gv-state { position: absolute; inset: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; color: var(--ink-3); font-size: 14px; text-align: center; pointer-events: none; }
+.gv-state > * { pointer-events: auto; }
+.gv-state b { color: var(--ink); font-size: 15.5px; font-weight: 500; }
+.gv-state .gv-busy { display: inline-flex; align-items: center; gap: 10px; }
+
+/* 오른쪽 칸: 고른 문서. 틀은 다른 화면의 오른쪽 칸(.panel)과 같다 */
+.gv-panel { background: var(--bg); }
+.gv-panel .panel-in { top: 56px; height: var(--gv-h, calc(100dvh - 56px)); max-height: none; }
+.gv-panel .detail { gap: 16px; padding-bottom: 28px; }
+.gv-head { display: flex; flex-direction: column; gap: 6px; }
+.gv-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; color: var(--ink-3); font-size: 12.5px; }
+.gv-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.gv-acts .btn-s { min-height: 34px; }
+.gv-acts .btn-s[aria-pressed="true"] { background: var(--heat-tint); box-shadow: inset 0 0 0 1px var(--heat-line); color: var(--heat-ink); }
+.gv-list { display: flex; flex-direction: column; margin: 2px -8px 0; }
+.gv-nb { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 34px; padding: 4px 8px; border-radius: 8px; text-align: left; transition: background-color var(--fast) var(--ease); }
+.gv-nb:hover, .gv-nb:focus-visible { background: var(--fill); }
+.gv-nb .clip { flex: 1 1 0; min-width: 0; font-size: 13.5px; line-height: 1.4; }
+.gv-nb .bk { flex: none; font-size: 11.5px; }
+.gv-nb .gv-mk { margin: 0 1px; }
+.gv-sub { margin: 0; color: var(--ink-3); font-size: 12.5px; line-height: 1.55; }
+.gv-chain { display: flex; flex-direction: column; gap: 14px; padding: 12px 12px 4px; border-radius: var(--r-card); background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.gv-chain .cn::after { box-shadow: 0 0 0 3px var(--card); }
+.gv-chain .cn.is-end::after { background: var(--card); box-shadow: inset 0 0 0 1.5px var(--ink-4); }
+.gv-chain .cn.is-d2::after { box-shadow: none; }
+
+/* 좁은 면: 오른쪽 칸을 캔버스 아래쪽에 겹쳐 놓는다. 범례는 접는다 */
+@container main (width < 940px) {
+  .gv .gv-panel { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 4; display: block; flex: none; max-height: min(48%, 420px); overflow-y: auto; border: 0; border-radius: 16px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 16px 40px -12px rgba(35, 34, 31, 0.32); animation: t-rise-in var(--t-fast) var(--t-smooth-out) both; }
+  .gv .gv-panel .panel-in { position: static; height: auto; max-height: none; overflow: visible; }
+  .gv .gv-panel .panel-h { position: sticky; top: 0; z-index: 1; min-height: 46px; background: var(--card); }
+  .gv .gv-chain { box-shadow: 0 0 0 1px var(--line); background: var(--bg); }
+  .gv .gv-chain .cn::after { box-shadow: 0 0 0 3px var(--bg); }
+  .gv .gv-chain .cn.is-end::after { background: var(--bg); box-shadow: inset 0 0 0 1.5px var(--ink-4); }
+  .gv .gv-chain .cn.is-d2::after { box-shadow: none; }
+  .gv.has-sel .gv-zoom, .gv.has-sel .gv-legend { display: none; }
+}
+@container main (width < 620px) {
+  .gv-top { left: 12px; top: 8px; width: calc(100% - 24px); }
+  .gv-zoom { right: 12px; bottom: 12px; }
+  .gv-legend { left: 12px; bottom: 12px; }
+  .gv-legend.is-open { width: min(228px, calc(100% - 80px)); }
+}

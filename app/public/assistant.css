@@ -1,0 +1,261 @@
+/* PJH chain의 체인 스레드(#/chain)와 체인 카드(assistant.js).
+   본보기는 사용자의 ChatGPT 앱 dots 화면(12-02 01:52에 방향 세션이 전한 캡처 세 장)이다. 모양만 따른다:
+   위 가운데에 떠 있는 캐릭터와 이름표, 둥근 말풍선과 그 사이의 시각, 맨 아래에서 멀어지면 뜨는 아래 화살표,
+   오른쪽 위의 카드(큰 캐릭터와 마지막 활성 시간, 단추 둘, 회색 작은 절 제목, 아이콘과 두 줄, 초록 점, 더 보기, 구르면 작아지는 머리).
+   색은 dots의 어두운 판이 아니라 홈 E의 밝은 토큰(tokens-e.css)이다.
+   앞 판(커밋 46a38b8)의 떠 있는 창(.asst)은 이 스레드와 카드로 나눠 다시 썼다 */
+
+/* ── 스레드 ─────────────────────────────────────────────────────────── */
+.cth { position: relative; display: flex; flex: 1 1 auto; flex-direction: column; align-items: center; width: 100%; min-width: 0; min-height: calc(100vh - 56px); }
+
+/* 위 가운데의 캐릭터와 이름표. 머리 줄 바로 아래의 띠에 붙어 있고, 말풍선은 그 띠 밑으로 지나간다.
+   처음에는 dots처럼 글 위에 떠 있었는데 시각 구분과 글을 가려서(사용자 02:40의 캡처) 띠로 바꿨다 */
+.cth-top { position: sticky; top: 56px; z-index: 2; display: flex; justify-content: center; width: 100%; height: 80px; margin-bottom: -12px; padding-top: 4px; background: linear-gradient(to bottom, var(--bg) 80%, rgba(250, 249, 247, 0)); }
+.cth-pet { display: flex; flex-direction: column; align-items: center; transform-origin: 50% 28px; transition: transform 300ms var(--t-smooth-out), opacity 140ms linear; }
+/* 카드가 열리면 카드의 캐릭터 자리로 날아가며 사라진다(assistant.js의 flyPet이 거리를 적는다) */
+.cth-pet.is-away { opacity: 0; pointer-events: none; transition: transform 300ms var(--t-smooth-out), opacity 120ms linear 180ms; }
+.cth-face { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; padding: 0; border-radius: 50%; transition: transform var(--fast) var(--ease); }
+.cth-face:hover { transform: translateY(-1px); }
+.cth-face:active { transform: scale(0.96); }
+.cth-face:focus-visible { outline: 2px solid var(--heat-line); outline-offset: 2px; }
+.cth-face-in { display: inline-flex; align-items: center; justify-content: center; width: 56px; height: 56px; }
+.cth-face-in:empty { border-radius: 50%; background: var(--heat-tint); box-shadow: inset 0 0 0 1px var(--heat-line); transform: scale(0.7); }
+.cth-tag { position: relative; margin-top: -8px; padding: 2px 11px 3px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 3px 10px -3px rgba(35, 34, 31, 0.2); color: var(--ink); font-size: 12.5px; font-weight: 500; line-height: 1.5; transition: opacity 140ms linear 160ms; }
+.cth-pet.is-away .cth-tag { opacity: 0; transition: opacity 80ms linear; }
+
+/* 말풍선들 */
+.cth-msgs { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; width: 100%; max-width: 768px; padding: 14px 24px 28px; }
+.cth-note { align-self: center; max-width: 500px; color: var(--ink-3); font-size: var(--fs-label); line-height: 1.6; text-align: center; text-wrap: balance; }
+.cth-time { align-self: center; margin-top: 16px; color: var(--ink-3); font-size: var(--fs-meta); font-variant-numeric: tabular-nums; }
+.cth-time [data-clock] { margin-left: 2px; font-family: var(--font-mono); font-size: 12px; }
+.cth-b { padding: 15px 22px 16px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: var(--fs-body); line-height: var(--lh-body); text-wrap: pretty; }
+.cth-b > * + * { margin-top: 6px; }
+.cth-b b { font-weight: 600; }
+.cth-lead { font-weight: 500; }
+.cth-sub { color: var(--ink-2); font-size: 14.5px; }
+.cth-more { font-size: 14px; }
+.cth-b .lk { color: var(--ink); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+.cth-b .lk:hover { color: var(--heat-ink); text-decoration-color: currentColor; }
+.cth-list { display: flex; flex-direction: column; gap: 3px; }
+.cth-list > li { position: relative; display: flex; align-items: baseline; gap: 10px; padding-left: 16px; }
+.cth-list > li::before { content: ""; position: absolute; top: 0.72em; left: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-4); }
+.cth-li { flex: 1 1 auto; min-width: 0; }
+.cth-list > li > .st { flex: none; }
+
+/* 아래의 입력 칸. 대화 화면의 것과 같은 그림자, dots처럼 둥근 한 줄 */
+.cth-dock { position: sticky; bottom: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 14px 24px 18px; background: linear-gradient(to bottom, rgba(250, 249, 247, 0), var(--bg) 18px); }
+.cth-in { display: flex; align-items: flex-end; gap: 6px; width: 100%; max-width: 720px; padding: 7px 7px 7px 20px; border-radius: 26px; background: var(--card); box-shadow: var(--shadow-composer); transition: box-shadow var(--fast) var(--ease); }
+.cth-in:focus-within { box-shadow: var(--shadow-composer-on); }
+.cth-in > textarea { flex: 1 1 auto; min-width: 0; max-height: 120px; padding: 8px 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font-size: 16px; line-height: 1.5; }
+.cth-in > textarea::placeholder { color: var(--ink-3); }
+.cth-in > .btn-ic, .cth-in > .send { width: 38px; height: 38px; border-radius: 50%; }
+.cth-down {
+  position: absolute; top: -30px; left: 50%; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%;
+  background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 4px 14px -4px rgba(35, 34, 31, 0.22); color: var(--ink-2); transform: translateX(-50%);
+  transition: color var(--fast) var(--ease);
+}
+.cth-down:hover { color: var(--ink); }
+
+/* 고정 스레드에서 주고받은 말(GET /api/assistant). 본인의 말은 대화 화면의 말풍선(.me .bubble)을 그대로 쓴다 */
+.cth-mine { font-size: var(--fs-body); line-height: 1.55; }
+.cth-att { display: block; margin-top: 4px; color: var(--ink-3); font-size: 12px; }
+.cth-ans .answer { font-size: var(--fs-body); }
+.cth-gk { padding: 0 2px; color: var(--ink-3); font-size: 12px; white-space: nowrap; }
+.cth-srcs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.cth-src {
+  display: inline-flex; align-items: center; gap: 7px; max-width: 100%; height: 28px; padding: 0 10px 0 5px; border-radius: 8px;
+  background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 12.5px;
+  transition: background-color var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+.cth-src:hover { background: var(--fill); color: var(--ink); }
+.cth-src > .clip { min-width: 0; max-width: 260px; }
+.cth-src > .ic { width: 15px; height: 15px; margin-left: 3px; }
+/* 붙인 파일(입력 칸 위)과 스레드에서 보낸 파일 */
+.cth-files { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; max-width: 720px; margin-bottom: 8px; }
+.cth-files[hidden] { display: none; }
+.cth-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 28px; padding: 0 4px 0 10px; border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cth-file-x { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; flex: none; border-radius: 6px; color: var(--ink-3); }
+.cth-file-x:hover { background: var(--fill); color: var(--ink); }
+.cth-files-in { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 4px; }
+.cth-files-in > .cth-file { padding-right: 10px; }
+/* 새 판 알림(머리 줄 높이의 가운데. 체인 화면의 고양이와 입력 칸을 가리지 않게) */
+.ver-bar { position: fixed; top: 10px; left: 50%; z-index: 60; display: flex; align-items: center; gap: 10px; padding: 5px 5px 5px 16px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 10px 28px -12px rgba(35, 34, 31, 0.35); color: var(--ink); font-size: 13.5px; transform: translateX(-50%); }
+/* 지금 도는 답의 한 줄: 주황 점과 하는 일, 흐르는 시간 */
+.cth-st { display: flex; align-items: center; gap: 8px; color: var(--ink-3); font-size: 13.5px; }
+.cth-st [data-clock] { font-family: var(--font-mono); font-size: 12px; }
+.cth-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--heat); animation: cth-blink 1.2s ease-in-out infinite; }
+@keyframes cth-blink { 50% { opacity: 0.35; } }
+
+/* 띠 오른쪽 끝의 브라우저 칸 단추 */
+.cth-webbtn { position: absolute; top: 8px; right: 16px; }
+
+/* ── 체인의 브라우저(오른쪽 칸). 본보기는 사용자가 준 dots의 "…의 브라우저" 칸:
+   머리에 아이콘과 이름과 닫기, 가운데 실시간 화면, 아래에 누구에게 제어권이 있는지와 제어권 단추 ── */
+.cth-wrap { display: flex; flex: 1 1 auto; align-items: flex-start; width: 100%; min-width: 0; }
+.cth-wrap > .cth { flex: 1 1 0; }
+.cbr {
+  position: sticky; top: 56px; z-index: 3; display: flex; flex: 0 0 min(520px, 46%); flex-direction: column; min-width: 0;
+  height: calc(100vh - 56px); border-left: 1px solid var(--line); background: var(--bg);
+}
+.cbr-h { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px 14px; }
+.cbr-tab { display: inline-flex; flex: none; align-items: center; gap: 8px; height: 34px; padding: 0 13px 0 11px; border-radius: 10px; background: var(--card); box-shadow: var(--shadow-seg); font-size: 14px; }
+.cbr-tab > b { font-weight: 500; }
+.cbr-url { flex: 1 1 auto; min-width: 0; color: var(--ink-3); font-size: 12.5px; }
+/* 로그인 상태: 초록 점은 로그인됨, 회색 점은 아님. 아닌 사이트에는 로그인 단추 */
+.cbr-sites { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 2px 16px 6px; color: var(--ink-2); font-size: 12.5px; }
+.cbr-sites:empty { display: none; }
+.cbr-site { display: inline-flex; align-items: center; gap: 6px; min-height: 26px; }
+.cbr-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ink-4); }
+.cbr-dot.is-on { background: var(--ok); }
+.cbr-login { height: 24px; padding: 0 9px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: 12px; }
+.cbr-login:hover { background: var(--fill); }
+.cbr-login[disabled], .cbr-btn[disabled] { opacity: 0.5; pointer-events: none; }
+.cbr-view { position: relative; display: flex; flex: 1 1 auto; align-items: center; justify-content: center; min-height: 0; padding: 8px 16px; }
+.cbr-screen { position: relative; display: flex; max-width: 100%; overflow: hidden; border-radius: 12px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 10px 28px -14px rgba(35, 34, 31, 0.3); }
+.cbr-screen > img { display: block; width: auto; height: auto; max-width: 100%; max-height: calc(100vh - 56px - 170px); user-select: none; -webkit-user-drag: none; }
+.cbr-box.is-me .cbr-screen { box-shadow: 0 0 0 2px var(--heat-line), 0 10px 28px -14px rgba(209, 68, 10, 0.3); cursor: default; }
+/* 키를 받는 보이지 않는 칸. 글자는 들어오자마자 보내고 지운다 */
+.cbr-keys { position: absolute; top: 0; left: 0; width: 1px; height: 1px; padding: 0; border: 0; outline: 0; opacity: 0; resize: none; pointer-events: none; }
+.cbr-empty { max-width: 320px; color: var(--ink-3); font-size: 13.5px; line-height: 1.65; text-align: center; text-wrap: balance; }
+.cbr-f { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; padding: 8px 16px 20px; color: var(--ink-2); font-size: 14px; }
+.cbr-who.is-me { display: inline-flex; align-items: center; gap: 8px; color: var(--heat-ink); }
+.cbr-who.is-me::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--heat); }
+.cbr-btn { height: 36px; padding: 0 16px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line), 0 1px 2px rgba(35, 34, 31, 0.06); color: var(--ink); font-size: 14px; font-weight: 500; transition: background-color var(--fast) var(--ease); }
+.cbr-btn:hover { background: var(--fill); }
+
+/* 좁은 화면의 대화 화면에서 띄우는 전체 화면(작업 칸이 보이지 않는 폭) */
+.cbr.cbr-sheet { position: fixed; inset: 0; z-index: 41; flex: none; height: auto; border-left: 0; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+/* 브라우저 상자(webBox). 체인 스레드의 오른쪽 칸에도, 대화 화면 작업 칸의 "브라우저" 탭에도 이 상자 하나가 옮겨 붙는다 */
+.cbr-box { display: flex; flex: 1 1 auto; flex-direction: column; height: 100%; min-height: 0; }
+.cbr-box.in-pane .cbr-x { display: none; }       /* 작업 칸에서는 작업 칸의 닫기를 쓴다 */
+.cbr-nav { display: none; }                       /* 앞 페이지로, 다시 읽기: 내가 제어하는 동안만 */
+.cbr-box.is-me .cbr-nav { display: inline-flex; }
+.pane-web { display: flex; flex-direction: column; height: calc(100vh - 150px); min-height: 420px; margin: 0 -4px; }
+.pane-web .cbr-h { padding-left: 4px; }
+.pane-web .cbr-screen > img { max-height: calc(100vh - 340px); }
+.cbr-sitelist { display: contents; }
+/* 다른 사이트: 목록에 없는 사이트(학교 도서관 논문 DB 같은 것)의 주소를 넣어 연다 */
+/* 탭 줄(Chrome처럼): 탭마다 제목과 닫기, 활성 탭은 떠 있는 카드, 끝에 새 탭(+). 많으면 줄 안에서 옆으로 구른다 */
+.cbr-tabs { display: flex; align-items: center; gap: 4px; min-width: 0; padding: 0 12px 6px; overflow-x: auto; scrollbar-width: none; }
+.cbr-tabs::-webkit-scrollbar { display: none; }
+.cbr-tabs:empty { display: none; }
+.cbr-t { position: relative; display: inline-flex; flex: 0 1 180px; align-items: center; min-width: 104px; height: 32px; border-radius: 9px; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); transition: background-color var(--fast) var(--ease); }
+.cbr-t:hover { background: var(--fill); }
+.cbr-t.is-on { background: var(--card); box-shadow: var(--shadow-seg); color: var(--ink); }
+.cbr-t-b { display: inline-flex; flex: 1 1 auto; align-items: center; gap: 6px; min-width: 0; height: 100%; padding: 0 2px 0 10px; font-size: 12.5px; text-align: left; }
+.cbr-t-b > .clip { min-width: 0; }
+.cbr-t.is-on .cbr-t-b { font-weight: 500; }
+/* 체인이 연 탭의 표시(작은 고양이). 내가 연 탭에는 없다 */
+.cbr-t-by { display: inline-flex; flex: none; color: var(--heat); }
+.cbr-t-by > .ic { width: 13px; height: 13px; }
+.cbr-t-x { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: 5px; border-radius: 6px; color: var(--ink-3); }
+.cbr-t-x:hover { background: var(--fill-2); color: var(--ink); }
+.cbr-t-new { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px; color: var(--ink-2); transition: background-color var(--fast) var(--ease); }
+.cbr-t-new:hover { background: var(--fill); color: var(--ink); }
+/* 새 탭의 주소 칸 */
+.cbr-newtab { display: flex; align-items: center; gap: 6px; padding: 0 12px 8px; }
+.cbr-newtab[hidden] { display: none; }
+.cbr-newtab > input { flex: 1 1 auto; min-width: 0; height: 30px; padding: 0 12px; border: 0; border-radius: 999px; outline: 0; background: var(--card); box-shadow: inset 0 0 0 1px var(--heat-line); color: var(--ink); font-size: 13px; }
+.cbr-newtab > input::placeholder { color: var(--ink-3); }
+.cbr-newtab > .cbr-login { height: 30px; padding: 0 12px; }
+.cbr-newtab-login { display: inline-flex; flex: none; align-items: center; gap: 5px; color: var(--ink-2); font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.cbr-newtab-login > input { width: 14px; height: 14px; margin: 0; accent-color: var(--heat-fill); }
+.cth-ans .warn { margin-top: 10px; }
+/* 도움 요청: 아래 줄의 글과 강조한 제어권 단추 */
+.cbr-who.is-need { display: inline-flex; align-items: center; gap: 8px; color: var(--heat-ink); font-weight: 500; text-align: center; }
+.cbr-who.is-need::before { content: ""; width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--heat); animation: cth-blink 1.2s ease-in-out infinite; }
+.cbr-btn.is-heat { background: var(--heat-fill); box-shadow: var(--shadow-heat); color: var(--ink-inverse); }
+.cbr-btn.is-heat:hover { background: var(--heat-fill); filter: brightness(1.08); }
+.cbr-box.is-need .cbr-screen { box-shadow: 0 0 0 2px var(--heat), 0 10px 28px -14px rgba(209, 68, 10, 0.35); }
+/* 대화의 한 줄 띠(입력 칸 위): 도움 요청과 "계속하기" */
+.cbr-need { display: flex; align-items: center; gap: 10px; width: 100%; max-width: 720px; margin-bottom: 10px; padding: 7px 8px 7px 14px; border-radius: 12px; background: var(--heat-tint); box-shadow: inset 0 0 0 1px var(--heat-line); color: var(--heat-ink); font-size: 13.5px; }
+.cbr-need[hidden] { display: none; }
+.cbr-need.is-done { background: var(--card); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); }
+.cbr-need-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--heat); animation: cth-blink 1.2s ease-in-out infinite; }
+.cbr-need-t { flex: 1 1 auto; min-width: 0; }
+.cbr-chip { flex: none; height: 30px; padding: 0 13px; border-radius: 999px; background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink); font-size: 13px; font-weight: 500; transition: background-color var(--fast) var(--ease); }
+.cbr-chip:hover { background: var(--fill); }
+.cbr-chip.is-heat { background: var(--heat-fill); box-shadow: var(--shadow-heat); color: var(--ink-inverse); }
+.cbr-chip.is-heat:hover { background: var(--heat-fill); filter: brightness(1.08); }
+
+/* ── 체인 카드(캐릭터를 누르면 오른쪽 위에 뜬다) ─────────────────────── */
+.cpo {
+  position: fixed; right: 14px; z-index: 40; display: flex; flex-direction: column; overflow: hidden;
+  width: 340px; max-height: min(680px, calc(100vh - 76px));
+  border-radius: 18px; background: var(--card);
+  box-shadow: 0 0 0 1px rgba(35, 34, 31, 0.08), 0 2px 6px rgba(35, 34, 31, 0.05), 0 22px 52px -14px rgba(35, 34, 31, 0.3);
+  opacity: 0; transform: translateY(-4px) scale(0.98); transform-origin: 100% 0;
+  transition: opacity 150ms var(--ease), transform 190ms var(--ease);
+}
+.cpo.is-in { opacity: 1; transform: none; }
+.cpo-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 12px 10px; scrollbar-width: thin; scrollbar-color: var(--line-2) transparent; }
+
+/* 구르면 머리가 작은 줄로 바뀐다 */
+.cpo-mini {
+  position: absolute; top: 0; right: 0; left: 0; z-index: 1; display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 20px;
+  background: var(--card); box-shadow: 0 1px 0 var(--line); opacity: 0; transform: translateY(-4px); pointer-events: none;
+  transition: opacity var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+.cpo.is-scrolled .cpo-mini { opacity: 1; transform: none; }
+.cpo-mini-face { display: inline-flex; width: 22px; height: 22px; }
+.cpo-mini > b { font-size: 14.5px; font-weight: 600; }
+.cpo-x { display: none; }
+
+/* 머리: 큰 캐릭터, 이름, 마지막 활성 시간 */
+.cpo-head { display: flex; align-items: center; gap: 14px; padding: 0 8px 14px; }
+.cpo-face { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 64px; flex: none; opacity: 0; transition: opacity 120ms linear; }
+/* 떠 있던 고양이가 날아와 닿을 즈음 나타난다 */
+.cpo.is-in .cpo-face { opacity: 1; transition: opacity 160ms linear 220ms; }
+.cpo-face:empty { border-radius: 50%; background: var(--heat-tint); transform: scale(0.7); }
+.cpo-who { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.cpo-who > b { font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+.cpo-who > span { color: var(--ink-3); font-size: 13px; line-height: 1.45; }
+
+/* 단추 둘: 통화하기, 설정 */
+.cpo-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 0 4px 8px; }
+.cpo-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; border-radius: 12px; background: var(--fill); color: var(--ink); font-size: 14px; font-weight: 500; transition: background-color var(--fast) var(--ease); }
+.cpo-btn:hover { background: var(--fill-2); }
+.cpo-btn[disabled] { opacity: 0.5; pointer-events: none; }
+
+/* 절과 줄: 아이콘, 이름, 회색 작은 글씨 한 줄 */
+.cpo-h { margin: 0; padding: 14px 8px 4px; color: var(--ink-3); font-size: 13px; font-weight: 400; }
+.cpo-i { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 40px; padding: 7px 8px; border-radius: var(--r-row); color: var(--ink); text-align: left; transition: background-color var(--fast) var(--ease); }
+.cpo-i.is-go:hover { background: var(--fill); }
+.cpo-ic { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; color: var(--ink-3); }
+.cpo-ic > .ic { width: 19px; height: 19px; transition: transform var(--fast) var(--ease); }
+.cpo-ic.has-dot::after { content: ""; position: absolute; right: -2px; bottom: -1px; width: 8px; height: 8px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 2px var(--card); }
+.cpo-ic.has-dot.is-off::after { background: var(--ink-4); }
+.cpo-t { display: flex; flex: 1 1 auto; flex-direction: column; gap: 1px; min-width: 0; font-size: 14px; line-height: 1.4; }
+.cpo-s { color: var(--ink-3); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cpo-more { min-height: 34px; color: var(--ink-2); }
+.cpo-more:hover { background: var(--fill); color: var(--ink); }
+.cpo-more.is-open .cpo-ic > .ic { transform: rotate(180deg); }
+.cpo-thumb { display: inline-flex; width: 24px; height: 24px; flex: none; overflow: hidden; border-radius: 6px; background: var(--fill); box-shadow: inset 0 0 0 1px var(--line); }
+.cpo-thumb > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cpo-none { padding: 4px 8px 6px; color: var(--ink-3); font-size: 13px; }
+.cpo-k { flex: none; color: var(--ink-3); font-size: 12px; }
+
+/* 옆 칸의 줄이 보이지 않을 때의 입구(머리 줄 오른쪽 끝). 좁은 화면, 옆 칸의 목록을 접었을 때, 다른 화면의 메뉴가 옆 칸에 있을 때 */
+.asst-bar { display: none; }
+.app.is-rail .asst-bar, .app:has(.side-in.is-menu) .asst-bar { display: inline-flex; }
+
+/* 좁은 화면: 카드는 전체 화면, 닫기 단추가 보인다 */
+@media (max-width: 819px) {
+  .asst-bar { display: inline-flex; }
+  .cth-msgs { padding: 12px 14px 22px; }
+  .cth-b { padding: 13px 16px 14px; border-radius: 20px; }
+  .cth-dock { padding: 10px 12px max(12px, env(safe-area-inset-bottom, 0px)); }
+  .cpo.is-full { inset: 0; width: auto; max-height: none; border-radius: 0; box-shadow: none; transform: translateY(8px); transform-origin: 50% 0; }
+  .cpo.is-full.is-in { transform: none; }
+  .cpo.is-full .cpo-scroll { padding: max(18px, env(safe-area-inset-top, 0px)) 14px max(14px, env(safe-area-inset-bottom, 0px)); }
+  .cpo.is-full .cpo-mini { height: auto; min-height: 50px; padding-top: env(safe-area-inset-top, 0px); }
+  .cpo.is-full .cpo-x { position: absolute; top: max(8px, env(safe-area-inset-top, 0px)); right: 8px; z-index: 2; display: inline-flex; width: 36px; height: 36px; }
+  /* 브라우저 칸은 전체 화면으로 뜬다 */
+  .cbr { position: fixed; inset: 0; z-index: 41; flex: none; height: auto; border-left: 0; padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px); }
+  .cbr-screen > img { max-height: calc(100vh - 190px); }
+  .cth-webbtn { right: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cpo, .cpo-mini, .cth-face { transition: none; transform: none; }
+  .cth-pet, .cth-tag, .cpo-face { transition: none; }
+}

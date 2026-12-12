@@ -1,0 +1,30 @@
+/* 설정 화면(settings.js). 본보기는 Claude 앱의 설정 화면이다:
+   항목의 목록(이 화면에서는 옆 칸의 둘째 칸), 그 옆에 이름과 설명, 줄의 오른쪽 끝에 조작. 줄 사이는 가는 줄 하나이고 상자로 싸지 않는다.
+   색과 글자 크기는 시안의 토큰(tokens-e.css)만 쓴다. 스위치, 단계 조작, 시각 칸은 app.css의 것을 그대로 쓴다. */
+.set-in { max-width: 760px; gap: 22px; }
+.set-body { display: flex; flex-direction: column; gap: 30px; }
+.set-g { display: flex; flex-direction: column; }
+.set-h { padding-bottom: 8px; color: var(--ink-3); font-size: var(--fs-label); font-weight: 400; line-height: 1.5; }
+.set-rows { border-top: 1px solid var(--line); }
+.set-row { display: flex; align-items: center; gap: 12px 28px; min-height: 68px; padding: 13px 0; border-bottom: 1px solid var(--line); }
+.set-l { display: flex; flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; }
+.set-n { font-size: 14.5px; font-weight: 500; line-height: 1.45; }
+.set-d { max-width: 60ch; color: var(--ink-2); font-size: var(--fs-meta); line-height: 1.55; text-wrap: pretty; }
+.set-c { display: inline-flex; flex: none; align-items: center; gap: 12px; margin-left: auto; }
+.set-v { max-width: 300px; color: var(--ink-2); font-size: var(--fs-meta); line-height: 1.5; text-align: right; font-variant-numeric: tabular-nums; }
+.set-status { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.set-none { padding: 18px 0; border-bottom: 1px solid var(--line); color: var(--ink-3); font-size: var(--fs-meta); }
+.set-row .seg button { min-height: 30px; }
+
+/* 캐릭터: 왼쪽에 미리 보기, 오른쪽에 형태·모양·색상. 틀은 app.css의 petset 조각을 쓰고 바깥 상자만 뺐다 */
+.set-pet { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px 36px; padding-top: 18px; border-top: 1px solid var(--line); }
+.set-pet .petset-view { flex: 1 1 250px; }
+.set-pet .petset-stage { min-height: 208px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
+.set-pet .petset-does b { color: var(--ink-2); font-weight: 500; }
+.set-pet .petset-ctl { flex: 1.5 1 320px; }
+
+@media (max-width: 640px) {
+  .set-row { flex-wrap: wrap; }
+  .set-c { margin-left: 0; }
+  .set-v { max-width: none; text-align: left; }
+}

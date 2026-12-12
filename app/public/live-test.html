@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PJH chain 실시간 음성 시험</title>
+<style>
+  body { font: 14px/1.55 system-ui, sans-serif; margin: 16px auto; padding: 0 16px; max-width: 1100px; color: #1c1c1c; }
+  h1 { font-size: 20px; margin: 8px 0 2px; } h1 small { font-size: 13px; font-weight: 400; color: #666; }
+  h2 { font-size: 15px; margin: 22px 0 6px; } h2 small { font-weight: 400; color: #666; }
+  p { margin: 4px 0; } small { color: #666; } code { font: 12px ui-monospace, Menlo, monospace; }
+  button { font: inherit; padding: 5px 12px; margin-right: 4px; }
+  input[type=text] { font: inherit; padding: 5px 8px; width: min(560px, 70%); box-sizing: border-box; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; padding: 10px 12px; border: 1px solid #ccc; border-radius: 8px; background: #fafafa; }
+  .state { display: inline-block; min-width: 92px; text-align: center; padding: 4px 12px; border-radius: 999px; font-weight: 600; border: 1px solid transparent; }
+  .state.idle { background: #eee; color: #555; }
+  .state.connecting, .state.closing { background: #fff4d6; color: #7a5300; border-color: #ecc66a; }
+  .state.listening { background: #dff3e4; color: #145c2c; border-color: #8fd0a2; }
+  .state.thinking { background: #e3e9ff; color: #1f3a9c; border-color: #9fb2f2; }
+  .state.speaking { background: #ffe1ea; color: #9c1f47; border-color: #f2a0b8; }
+  .key { padding: 6px 10px; border-radius: 6px; border: 1px solid #ccc; margin: 8px 0; }
+  .key.ok { background: #eef9f0; border-color: #8fd0a2; } .key.bad { background: #fff0f0; border-color: #e3a0a0; color: #8a1c1c; }
+  .error { color: #8a1c1c; background: #fff0f0; border: 1px solid #e3a0a0; border-radius: 6px; padding: 6px 10px; margin: 8px 0; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; } @media (max-width: 800px) { .cols { grid-template-columns: 1fr; } }
+  .box { border: 1px solid #bbb; border-radius: 6px; padding: 8px; min-height: 120px; max-height: 460px; overflow: auto; background: #fff; }
+  .empty { color: #999; }
+  .bubble { margin: 4px 0; padding: 5px 9px; border-radius: 8px; max-width: 92%; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bubble.user { background: #eef3ff; margin-left: auto; width: fit-content; }
+  .bubble.assistant { background: #f3f3f3; width: fit-content; }
+  .bubble .who { display: block; font-size: 11px; color: #777; }
+  .answer { border-bottom: 1px solid #ddd; padding: 6px 0 10px; margin-bottom: 8px; } .answer:last-child { border-bottom: 0; }
+  .answer .q { font-weight: 600; } .answer .label { font-size: 11px; color: #777; margin-top: 6px; }
+  .answer .text { white-space: pre-wrap; overflow-wrap: anywhere; } .answer .speech { background: #fff8e6; border-radius: 6px; padding: 5px 8px; }
+  .answer.bad .q { color: #8a1c1c; } .answer ol { margin: 2px 0 0 20px; padding: 0; } .answer li { overflow-wrap: anywhere; }
+  table { border-collapse: collapse; width: 100%; } th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; vertical-align: top; font-size: 13px; overflow-wrap: anywhere; }
+  th { background: #f3f3f3; white-space: nowrap; } td.num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  pre { font: 12px/1.45 ui-monospace, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; border: 1px solid #bbb; border-radius: 6px; padding: 8px; max-height: 300px; overflow: auto; background: #fafafa; margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>실시간 음성 시험 <small>B6 · 목소리는 GPT-Live, 판단은 대화 에이전트</small></h1>
+<p>꾸미지 않은 확인용 페이지다. 말로 물으면 음성 모델이 대화 에이전트에게 맡기고, 돌아온 답을 목소리로 전한다. 설명은 <code>app/LIVE.md</code>에 있다.</p>
+
+<div id="key" class="key">키 상태를 확인하는 중…</div>
+
+<div class="bar">
+  <button id="start">시작</button>
+  <button id="stop" disabled>멈춤</button>
+  <button id="mute" disabled>마이크 끄기</button>
+  <label><input type="checkbox" id="nomic"> 마이크 없이 듣기만 (시험용)</label>
+  <span id="state" class="state idle">대기</span>
+  <small id="meta"></small>
+</div>
+<p id="error" class="error" hidden></p>
+
+<h2>글로 묻기 <small>음성에 붙어 있지 않아도 된다. 붙어 있으면 답을 소리로도 전한다</small></h2>
+<form id="ask-form"><input id="ask-text" type="text" value="LLM 위키는 어떤 층으로 이루어져 있어?" autocomplete="off"> <button id="ask-go">묻기</button></form>
+
+<div class="cols">
+  <div>
+    <h2>받아쓴 글 <small>사용자의 말과 음성 모델이 한 말</small></h2>
+    <div id="transcript" class="box"><p class="empty">아직 없다. 시작을 누르고 말하면 여기에 받아쓴 글이 쌓인다.</p></div>
+  </div>
+  <div>
+    <h2>답 <small>말로 전한 글, 원래 답, 출처</small></h2>
+    <div id="answers" class="box"><p class="empty">아직 없다.</p></div>
+  </div>
+</div>
+
+<h2>맡긴 일 <small>호출된 도구(브레인 질의)와 걸린 시간</small></h2>
+<table>
+  <thead><tr><th>#</th><th>질문</th><th>상태</th><th>걸린 시간</th><th>읽은 것</th><th>실행 기록</th></tr></thead>
+  <tbody id="jobs"><tr><td colspan="6" class="empty">아직 없다.</td></tr></tbody>
+</table>
+
+<h2>오간 이벤트 <small>음성 세션에서 받은 것(←)과 보낸 것(→)</small></h2>
+<button id="log-clear">지우기</button>
+<pre id="log"></pre>
+
+<script src="/live-client.js"></script>
+<script src="/live-test.js"></script>
+</body>
+</html>

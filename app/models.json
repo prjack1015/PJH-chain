@@ -1,0 +1,21 @@
+{
+  "runner": "codex",
+  "codex": {
+    "models": [
+      { "id": "gpt-6-luna", "name": "루나", "note": "빠르고 값이 싸다. 쉬운 일에 쓴다 (Fast and affordable model for easier tasks)" },
+      { "id": "gpt-6.1-terra", "name": "테라", "note": "효율이 좋다. 그림을 읽는 일과 컴퓨터를 다루는 일에 강하다 (Efficient model that excels at visual understanding and computer use)" },
+      { "id": "gpt-6.2-sol", "name": "솔", "note": "빠르다. 코딩과 일상 작업에 두루 쓴다 (Fast, go-to model for coding and everyday work)" }
+    ],
+    "defaults": { "query": "gpt-6-luna", "promote": "gpt-6.1-terra", "dream": "gpt-6-luna" },
+    "effort": { "query": "medium", "promote": "medium", "dream": "low" }
+  },
+  "claude": {
+    "models": [
+      { "id": "sonnet", "name": "Claude Sonnet", "note": "빠르고 고르다. 질의·검색의 기본이다" },
+      { "id": "opus", "name": "Claude Opus", "note": "느리지만 꼼꼼하다. 승격의 기본이다" },
+      { "id": "haiku", "name": "Claude Haiku", "note": "가장 빠르다. 짧은 질의에 쓴다" },
+      { "id": "fable", "name": "Claude Fable", "note": "claude 명령이 받는 별칭이다" }
+    ],
+    "defaults": { "query": "sonnet", "promote": "opus", "dream": "sonnet" }
+  }
+}

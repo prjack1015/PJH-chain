@@ -1,0 +1,24 @@
+{
+  "name": "pjh-chain",
+  "version": "0.1.0",
+  "private": true,
+  "description": "문서의 출처를 따라 읽는 로컬 LLM 위키",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "sandbox": "node scripts/make-sandbox.mjs",
+    "start:sandbox": "PJH_POS=data/sandbox/pos node server.js",
+    "mcp": "node mcp-server.mjs",
+    "demo": "node scripts/demo.mjs",
+    "test": "node --test test/*.test.mjs",
+    "trace": "node scripts/trace.mjs",
+    "test:mcp": "node scripts/mcp-http-test.mjs --no-ask"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "multer": "^2.0.2"
+  }
+}

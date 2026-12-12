@@ -1,0 +1,34 @@
+/* 옆 칸의 둘째 칸은 지금 고른 화면의 메뉴다(side-menu.js).
+   사용자가 준 Codex 앱의 옆 칸처럼, 아이콘 줄에서 화면을 고르면 그 옆의 목록이 그 화면의 것으로 바뀐다
+   (사용자 12-01: "홈 화면과 저장 화면을 각각 눌렀을때 메뉴가 바뀌어야하는데 그대로야").
+   새 대화와 세션에서는 대화 목록, 다른 화면에서는 그 화면의 메뉴(탭, 폴더 트리, 설정의 항목)가 나온다. */
+
+/* 메뉴를 보이는 동안에는 대화 쪽의 것(새 대화, 체인, 대화 목록, 대화 찾기)을 감춘다 */
+.side-in.is-menu > .row, .side-in.is-menu > .threads, .side-in.is-menu > .side-find { display: none; }
+.side-in.is-menu #side-find-b { visibility: hidden; }
+
+.side-menu { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-height: 0; overflow-y: auto; }
+.side-menu > .sec:first-child { padding-top: 8px; }
+
+/* 화면의 이름은 둘째 칸의 머리에 큰 글씨로 적는다
+   (사용자 12-01: "스페이스 예약 맞춤 설정 처럼 큰 글씨로 변경해봐". 다른 앱의 옆 칸 캡처 셋을 같이 주었다).
+   본보기에서는 그 이름이 칸의 맨 윗줄이다. 그래서 화면의 메뉴를 보이는 동안에는 로고 줄(PJH chain)을 감추고 그 자리에 이름을 둔다.
+   새 대화와 세션에서는 전처럼 로고 줄이 머리다. 로고 줄을 같이 보이려면 아래의 첫 규칙을 지운다 */
+.side-in.is-menu > .side-h { display: none; }
+.side-title { display: flex; align-items: center; flex: none; min-height: 40px; margin: 0 0 6px; padding: 0 10px; color: var(--ink); font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: -0.02em; }
+.side-menu .row { text-align: left; }
+.side-menu .row > .clip { min-width: 0; }
+.side-menu .row-n { font-variant-numeric: tabular-nums; }
+.side-menu .row.is-on .row-n { color: var(--ink-2); }
+
+/* 탐색의 폴더 트리. 화면 안에 있던 트리를 옆 칸으로 옮겨 보인다. 낱낱의 줄은 화면의 것(tnode)과 같은 모양이다 */
+.side-tree { display: flex; flex-direction: column; gap: 1px; }
+.side-tree .tnode { min-height: 32px; text-align: left; }
+.side-tree .tnode:hover { background: var(--fill); }
+.side-tree .tnode.is-on { background: var(--card); box-shadow: var(--shadow-seg); }
+
+/* 같은 것이 옆 칸에 있으므로 화면 안의 탭과 트리는 감춘다.
+   옆 칸의 목록을 접었거나 좁은 화면이면(둘째 칸이 없다) 화면 안의 것이 그대로 나온다 */
+@media (min-width: 820px) {
+  .app:not(.is-rail) .in-side { display: none !important; }
+}

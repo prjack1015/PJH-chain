@@ -1,0 +1,77 @@
+/* PJH chain 디자인 토큰 · 다섯 번째 시안(홈 E, 채팅형 메인)
+   대화가 놓이는 조용한 면. 회색은 주황 쪽으로 살짝 기울였고, 색은 주황 하나만 쓴다.
+   색·글꼴·크기·모서리·그림자는 이 파일에서만 정한다. */
+:root {
+  /* 면 */
+  --bg: #faf9f7;             /* 대화가 놓이는 면 */
+  --side: #f3f2ef;           /* 옆 칸 */
+  --card: #ffffff;           /* 입력 칸, 근거 카드처럼 떠 있는 것 */
+  --fill: #eeece8;           /* 내 말풍선, 눌린 줄, 회색 단추 */
+  --fill-2: #e4e2dd;         /* 꺼진 보내기 단추, 단축키 */
+  --line: #e7e5e0;
+  --line-2: #d9d6d0;
+
+  /* 글자 */
+  --ink: #23221f;
+  --ink-2: #55524c;
+  --ink-3: #6f6c65;
+  --ink-4: #a6a29a;          /* 꾸밈 전용: 글자 그림, 화살표 */
+  --ink-inverse: #ffffff;
+
+  /* 주황 하나 */
+  --heat: #fa5d19;           /* 그림: 표시, 점 아이콘, 도는 표시 */
+  --heat-fill: #d1440a;      /* 흰 글자를 얹는 단추 */
+  --heat-ink: #c2410c;       /* 밝은 바탕 위의 주황 글자 */
+  --heat-tint: #fdeee6;      /* 근거 번호, 사람 차례 */
+  --heat-line: #f5c4aa;
+  --heat-soft: #f0a47c;         /* 라이브 구체의 몸: 진한 주황보다 한 단계 옅은 글자 */
+
+  /* 상태 */
+  --ok: #16803d;
+  --bad: #c2303a;
+
+  /* 글꼴 */
+  --font-sans: "Geist", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* 글자 크기 */
+  --fs-hello: 30px;
+  --fs-body: 15.5px;
+  --fs-ui: 14px;
+  --fs-meta: 13px;
+  --fs-label: 12px;
+  --lh-body: 1.6;
+
+  /* 모서리 */
+  --r-chip: 6px;
+  --r-ctl: 9px;
+  --r-row: 10px;
+  --r-card: 14px;
+  --r-bubble: 18px;
+  --r-composer: 20px;
+
+  /* 그림자 */
+  --shadow-composer: 0 0 0 1px rgba(35, 34, 31, 0.07), 0 1px 2px rgba(35, 34, 31, 0.04), 0 10px 28px -12px rgba(35, 34, 31, 0.16);
+  --shadow-composer-on: 0 0 0 1.5px var(--heat-line), 0 1px 2px rgba(35, 34, 31, 0.04), 0 10px 28px -12px rgba(209, 68, 10, 0.2);
+  --shadow-heat: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 1px 2px rgba(209, 68, 10, 0.4);
+  --shadow-seg: 0 0 0 1px var(--line), 0 1px 2px rgba(35, 34, 31, 0.06);
+
+  /* 움직임 */
+  --fast: 140ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 전환의 값. transitions.dev(Jakub Antalik)의 움직임 토큰에서 가져왔다 */
+  --t-stagger: 40ms;                                   /* 줄마다 늦추는 간격 */
+  --t-quick: 150ms;                                    /* 글 바꾸기 */
+  --t-fast: 250ms;                                     /* 화면 바꾸기, 조각 나타나기 */
+  --t-slow: 400ms;                                     /* 오른쪽 칸 열기 */
+  --t-very-slow: 500ms;                                /* 줄이 차례로 떠오르기 */
+  --t-shimmer: 2000ms;                                 /* 일하는 중인 글의 띠 */
+  --t-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --t-page-distance: 8px;
+  --t-page-blur: 3px;
+  --t-swap-distance: 4px;
+  --t-rise-distance: 12px;
+  --t-blur-small: 2px;
+  --t-scale-large: 0.96;
+}
